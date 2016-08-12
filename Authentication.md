@@ -76,8 +76,7 @@ Unfortunately, our new user doesn't have the fields `username`, `email`, `is_sta
 
     objects = MyUserManager()
 
-That's all fine and good, but it's still not useful. You can now run `./manage.py createsuperuser` if you like.
-Edit `admin.py` to include the following:
+That's all fine and good, but it's still not useful. You can now run `./manage.py createsuperuser` if you like and log in to the site, but nothing (relevant) will be there. Let's fix that. Edit `admin.py` to include the following:
 
     from django.contrib import admin
     from django import forms
@@ -135,6 +134,8 @@ Edit `admin.py` to include the following:
     # Register your models here.
     admin.site.register(MyUser, UserAdmin)
     admin.site.unregister(Group)
+
+Eventually, I'll re-register the group, or put it into the user page, but for now it's in the way.
 
 # Password
 
