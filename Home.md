@@ -14,9 +14,40 @@ Django's basic authentication is fine if you expect to have very few users, but 
 
 ### Extending User Model
 
-The basic model contains five fields: `username`, `password`, `email`, first_name`, and `last_name`. Often this isn't enough. Often, the desired `username` actually *will* be the `email`. One may or may not care about the `username` field.
+The basic model contains five fields: `username`, `password`, `email`, first_name`, and `last_name`. Sometimes this isn't enough. For this, we just need to extend the user model with one of our own. Create a new app (`./manage.py startapp myuser`) and edit `models.py` to include the following:
+
+    from django.db import models
+    from django.contrib.auth.models import User
+    
+    # Create your models here.
+    class MyUser(models.Model):
+         user = models.OneToOneField(User, on_delete=models.CASCADE)
+         age = models.PositiveSmallIntegerField()
+         avatar = models.ImageField()
+
+Of course, `age` and `avatar` are new required fields when creating a user. You'd want to ensure that your admin page is also updated to deal with these additional fields appropriately.
 
 ### Replacing User Model
+
+Often, the desired `username` actually *will* be the `email`. One may or may not care about the `username` field. At this point, you have to write your own User model. Create a new app (`./manage.py startapp myuser`) and edit `models.py` to include the following:
+
+    from django.db import models
+
+    # Create your models here.
+    class MyUser(models.AbstractBaseUser):
+         identifier = models.EmailField()
+         avatar = models.ImageField()
+         USERNAME_FIELD = 'identifier'
+
+Edit `forms.py` to include the following:
+
+    from django.contrib.auth.forms import UserCreationForm
+    from myapp.models import CustomUser
+
+    class CustomUserCreationForm(UserCreationForm):
+        class Meta(UserCreationForm.Meta):
+            model = CustomUser
+            fields = UserCreationForm.Meta.fields + ('avatar',)
 
 ### Password
 
