@@ -56,6 +56,9 @@ Unfortunately, our new user doesn't have the fields `username`, `email`, `is_sta
             user.save(using=self._db)
             return user
 
+***Wait! We're not done!*** Make sure the `MyUserManager` class appears *before* `MyUser`, and add the following to the `MyUser` class:
+    objects = MyUserManager()
+
 Edit `forms.py` to include the following:
 
     from django.contrib.auth.forms import UserCreationForm
