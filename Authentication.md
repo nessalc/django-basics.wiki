@@ -38,7 +38,7 @@ Often, the desired `username` actually *will* be the `email`. One may or may not
             return True
         def has_module_perms(self,app_label):
             return True
-        @property
+        
         def is_staff(self):
             return self.is_admin
 
@@ -163,6 +163,73 @@ This is turning out far, far more difficult than anticipated. I haven't been abl
 ## Other (?)
 
 # Logging In
+Since the guiding principle behind Django is <abbr title="Don't Repeat Yourself">DRY</abbr>, let's try to do this with as little work as possible, but make it look good in the process.
+
+First things first: add the line below to the appropriate locations in the main `urls.py` file. 
+
+    url(r'^', include('django.contrib.auth.urls')),
+
+Run your test server and visit [http://localhost:8000/login/](http://localhost:8000/login/). Unless you cleverly or accidentally already have an app called `registration` and a template for it called `login.html` in there, you'll run into issues straightaway. There are two solutions. The easy one is to find where Django keeps the admin login form template and copy it for ourselves. We'll do the harder one because it offers far more flexibility.
+
+Now add the following two line in `urls.py` as well, and make sure the url line below comes *before* the line we already stuck in there&mdash;URL matching is a first-matched, only-served operation.
+
+    from django.contrib.auth import views as auth_views
+
+    url(r'^login/$', auth_views.login, {'template_name':'login.html'}),
+
+Now, we need a template. Throw this in the base template directory and name it `login.html`.
+
+    {% extends "base.html" %}
+    {% block main_content %}
+    {% if form.errors %}
+        <p>Your username and password didn't match. Please try again.</p>
+    {% endif %}
+    {% if next %}
+        {% if user.is_authenticated %}
+            <p>Your account doesn't have access to this page. To proceed, please login with an account that has access.</p>
+        {% else %}
+            <p>Please login to see this page.</p>
+        {% endif %}
+    {% endif %}
+    {{ form }}
+    {% endblock main_content %}
+
+Now visit [http://localhost:8000/login/](http://localhost:8000/login/). Looks a lot better, but it's missing some important ingredients! No "Submit" button, no form action...turns out the `{{ form }}` tag only generates the necessary widgets, not the form itself. And we certainly don't have the "looks good" bit down yet. You can change the template tag (I don't think this is actually called a template tag, but I don't know what the proper name is) to `{{ form.as_p }}` or `{{ form.as_table }}` or `{{ form.as_ul }}` for variations on the theme, but it's mostly the same. Let's break things up a bit, though. Replace that with this:
+
+    <form method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        <table>
+            <tr>
+                <td>{{ form.username.label_tag }}</td>
+                <td>{{ form.username }}</td>
+            </tr>
+            <tr>
+                <td>{{ form.password.label_tag }}</td>
+                <td>{{ form.password }}</td>
+            </tr>
+        </table>
+        <input type="submit" value="login" />
+        <input type="hidden" name="next" value="{{ next }}" />
+    </form>
+    <p><a href="{% url 'password_reset' %}">Lost password?</a></p>
+
+You can read about the [CSRF token](https://docs.djangoproject.com/en/1.10/ref/csrf/) yourself. This bit is more explicit about where fields go, which is very nice, and it adds the required bits like a submit button and form action but it still, in my opinion, doesn't look good. The `base.html` file includes all kinds of stuff for using Bootstrap, so we're going to help it along here.
+
+Change the form so it looks like this, and I'll walk you through it.
+
+    <form class="form-signin" method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        <h2 class="form-signin-heading">Please sign in</h2>
+        <label for="{{ form.username.id_for_label }}" class="sr-only">{{ form.username.label }}</label>
+        <input type="email" maxlength="254" id="{{ form.username.id_for_label }}" name="{{ form.username.name }}" placeholder="{{ form.username.label }}" class="form-control" required autofocus />
+        <label for="{{ form.password.id_for_password }}" class="sr-only">{{ form.password.label }}</label>
+        <input type="password" id="{{ form.password.id_for_password }}" name="{{ form.password.name }}" class="form-control" placeholder="{{ form.password.label }}" required />
+        <button class="btn btn-lg btn-primary btn-block" type="submit" value="login">Sign in</button>
+        <input type="hidden" name="next" value="{{ next }}" />
+        <p style="text-align:center;"><a href="{% url 'password_reset' %}">Forget your password?</a></p>
+    </form>
+
+CSS is now in charge of all the positioning, and I'm taking control over 99% of the form construction. There are different ways of doing this, and I may explore those later, but this does a good job to start. The [Forms API](https://docs.djangoproject.com/en/1.10/ref/forms/api/) has the details, but let's keep it simple. The template tag `{{ form.username.id_for_label }}`, in this case, happens to be "id_username". The `for` attribute of the `label` HTML tag needs to match the `id` of the `input` HTML tag. The `input` tag needs a `name` attribute or the input won't be matched to any, well, name, so I use `{{ form.username.name }}` which is "username". Finally, I use as the text of the label (were it to be displayed) and the placeholder text `{{ form.username.label }}` which is "Email". Setting up the classes as above, with a bit of extra CSS magic (see source for details) gives a nice looking, functional form!
 
 # Logging Out
 
