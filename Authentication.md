@@ -1,6 +1,6 @@
 # Extending User Model
 
-The basic model contains five fields: `username`, `password`, `email`, first_name`, and `last_name`. Sometimes this isn't enough. For this, we just need to extend the user model with one of our own. Create a new app (`./manage.py startapp myuser`) and edit `models.py` to include the following:
+The basic model contains five fields: `username`, `password`, `email`, `first_name`, and `last_name`. Sometimes this isn't enough. For this, we just need to extend the user model with one of our own. Create a new app (`./manage.py startapp myuser`) and edit `models.py` to include the following:
 
     from django.db import models
     from django.contrib.auth.models import User
@@ -139,7 +139,7 @@ Eventually, I'll re-register the group, or put it into the user page, but for no
 
 # Password
 
-The latest version of `settings.py` removes the [`PASSWORD_HASHERS`](https://docs.djangoproject.com/en/1.10/topics/auth/passwords/#auth-password-storage) variable (or I didn't notice that it wasn't there before), leaving the default settings. This prefers PBKDF2 as the default algorithm, which is perfectly fine, but stronger ones have been developed. Argon2, while not yet proven safe, likely is, and it requires no third-party packages (support is built-in to Django). bcrypt does, but it has a proven track record thus far, so long as the password length is 72 characters or less (likely not an issue for most). Anyway, I modified `settings.py` to add the following:
+The latest version of `settings.py` removes the [`PASSWORD_HASHERS`]() variable (or I didn't notice that it wasn't there before), leaving the default settings. This prefers PBKDF2 as the default algorithm, which is perfectly fine, but stronger ones have been developed. Argon2, while not yet proven safe, likely is, and it requires no third-party packages (support is built-in to Django). bcrypt does, but it has a proven track record thus far, so long as the password length is 72 characters or less (likely not an issue for most). Anyway, I modified `settings.py` to add the following:
 
     PASSWORD_HASHERS = [
         'django.contrib.auth.hashers.Argon2PasswordHasher',
@@ -154,3 +154,18 @@ The [`AUTH_PASSWORD_VALIDATORS`]() variable appears to be new. There are useful 
 I'm perfectly fine with the defaults, so I won't mess with them yet. (Not that I *advocate* short passwords by any means, I just think that restrictions on web services like those I create should not be onerous).
 
 # LDAP Authentication
+
+This is turning out far, far more difficult than anticipated. I haven't been able to bind yet to the server I have to work with. More to come&mdash;hopefully.
+
+# Additional Authentication Methods
+## OAuth (Google, Facebook, Microsoft, Twitter, etc.)
+## OpenID (Flickr, Google, Amazon, Microsoft, LiveJournal, Wordpress, Yahoo!, Steam, etc.)
+## Other (?)
+
+# Logging In
+
+# Logging Out
+
+# Verifying an Account/E-mail
+
+# Resetting a Password
