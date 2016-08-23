@@ -231,6 +231,14 @@ Change the form so it looks like this, and I'll walk you through it.
 
 CSS is now in charge of all the positioning, and I'm taking control over 99% of the form construction. There are different ways of doing this, and I may explore those later, but this does a good job to start. The [Forms API](https://docs.djangoproject.com/en/1.10/ref/forms/api/) has the details, but let's keep it simple. The template tag `{{ form.username.id_for_label }}`, in this case, happens to be "id_username". The `for` attribute of the `label` HTML tag needs to match the `id` of the `input` HTML tag. The `input` tag needs a `name` attribute or the input won't be matched to any, well, name, so I use `{{ form.username.name }}` which is "username". Finally, I use as the text of the label (were it to be displayed) and the placeholder text `{{ form.username.label }}` which is "Email". Setting up the classes as above, with a bit of extra CSS magic (see source for details) gives a nice looking, functional form!
 
+One more problem, though: what happens when you log in? If you have visited the login page directly, the default landing page afterwards is `/accounts/profile/`. Again, unless you're extremely lucky or un, this doesn't exist.
+
+Add the following in your `settings.py` file:
+
+    LOGIN_REDIRECT_URL = '/polls/'
+
+Problem solved!
+
 # Logging Out
 
 # Verifying an Account/E-mail
