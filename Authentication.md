@@ -241,6 +241,28 @@ Problem solved!
 
 # Logging Out
 
-# Verifying an Account/E-mail
+This initially seems simple enough. Having done the login thing (see above), visit [http://localhost:8000/logout/](http://localhost:8000/logout/). You get a nice page from Django's built-in administration interface, and clicking the "Log in again" link takes you to the *admin* login page, not the one we just created. We can change that template as well.
+
+Back to the main `urls.py` file, add this line:
+
+    url(r'^logout/$', auth_views.logout, {'template_name':'logout.html'}),
+
+just below the login line. We don't need much at all for this template, though. I put the following in my logout main_content block:
+
+    <div class="form-signin">
+        <h2>Thank you</h2>
+        <p>Thank you for visiting the website.</p>
+        <p><a href="{% url 'login' %}">Log in again?</a></p>
+    </div>
+
+Already done!
+
+Another option, though, and this didn't seem to be reliable in older versions of Django (at least for me), is to add to the `settings.py` file something like the following:
+
+    LOGOUT_REDIRECT_URL = '/polls/'
+
+You'll still need something in the `urls.py` file, otherwise other options may override your wishes.
+
+# Creating/Verifying an Account/E-mail
 
 # Resetting a Password
