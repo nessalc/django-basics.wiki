@@ -263,6 +263,16 @@ Another option, though, and this didn't seem to be reliable in older versions of
 
 You'll still need something in the `urls.py` file, otherwise other options may override your wishes.
 
+Alternatively still, if the `urls.py` file reads like the following, a logout will automatically redirect to the login page:
+
+    url(r'^logout/$', auth_views.logout_then_login),
+
 # Creating/Verifying an Account/E-mail
+
+Okay, the superuser can log in, but no one else yet can create an account. The superuser must do that from the admin interface. If the userbase is going to be small, this may not be an issue, but if you want to deploy this across a large company, or an Internet application to the world, one person cannot be in charge of manually adding users&mdash;the users will want, even need, to be able to create accounts themselves. This, unfortunately, is a little bit trickier, though for the sake of security, creating a new user shouldn't necessarily be a *simple* process.
+
+Because it can, and will, get slightly tedious, I'm going to move some of our url configuration to the `myuser` "app":
+
+    url(r'^account/', include('myuser.urls')),
 
 # Resetting a Password
