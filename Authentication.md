@@ -275,4 +275,62 @@ Because it can, and will, get slightly tedious, I'm going to move some of our ur
 
     url(r'^account/', include('myuser.urls')),
 
+A few other things need to be edited. See the code for details.
+
+The important idea is creating a form to create a new user. Since, at least in our example, we have a custom user model, it's a bit more work getting things in place. First, we need a form. Just to keep things organized, create the file `forms.py` in the `myuser` directory and add the following:
+
+    from django import forms
+    from django.contrib import admin
+    from .models import MyUser
+
+    class UserCreationForm(forms.ModelForm):
+        class Meta:
+            model = MyUser
+            fields = ('email',)
+        password1 = forms.CharField(label='Password', widget=forms.PasswordInput)
+        password2 = forms.CharField(label='Password confirmation', widget=forms.PasswordInput)
+        def clean_password2(self):
+            password1 = self.cleaned_data.get("password1")
+            password2 = self.cleaned_data.get("password2")
+            if password1 and password2 and password1 != password2:
+                raise forms.ValidationError("Passwords don't match")
+            return password2
+        def save(self, commit=True):
+            user = super(UserCreationForm, self).save(commit=False)
+            user.set_password(self.cleaned_data["password1"])
+            if commit:
+                user.save()
+            return user
+
+Now, in `views.py`, add the following:
+
+    from django.shortcuts import render
+    from django.http import HttpResponseRedirect
+    from django.contrib.auth import login
+    from .forms import UserCreationForm
+    
+    def register_user(request):
+        if request.method=='POST':
+            form=UserCreationForm(request.POST)
+            if form.is_valid():
+                user=form.save()
+                return HttpResponseRedirect('/account/login/')
+        else:
+            form=UserCreationForm()
+        return render(request,'myuser/register.html',{'form':form})
+
+The final step is creating the `register.html` template. It can be extremely simple:
+
+    <form method="post" action="{% url 'myuser:register' %}">
+    {% csrf_token %}
+    {{ form }}
+    <input type="submit" />
+    </form>
+
+Is all that's strictly necessary, but we're trying to make it look good, too. Take a look at the code, or try to roll your own based on the login template form earlier. I also added one more thing: a link:
+
+    <a href="{% url 'myuser:password_reset' %}">Forgot your password?</a>
+
+We'll cover that in the next section.
+
 # Resetting a Password
