@@ -346,6 +346,67 @@ There's one more detail to make the site professional and courteous: email confi
 
 So, confirm those email addresses! Here's how:
 
+First of all, we need a server to send these messages. If you run your own SMTP server, great! On the same machine serving the website? Even better! Most of the time, though, it'll need to use something external. Modify your settings as necessary with [these variables](https://docs.djangoproject.com/en/1.10/ref/settings/#email-host) in your `settings.py` file. For development, though, you may want to do [something else](https://docs.djangoproject.com/en/1.10/topics/email/#configuring-email-for-development). I ran the Python SMTPD on the console, like so (and as shown on the above page):
 
+    python -m smtpd -n -c DebuggingServer localhost:1025
+
+Add this to your `myuser/views.py` file:
+
+    from django.core.mail import send_mail
+
+And, before or after the `login` call, insert
+
+    send_mail('subject','message','from@example.com',[form.cleaned_data['email']],fail_silently=False)
+
+Eventually you'll probably *want* it to fail silently, but not while we're figuring things out.
+
+Test the registration page again, preferably using an email address you control (don't spam your friends and colleagues), and see what happens. If you're using an *actual* SMTP server, the message will come through, but it will be in plain text. Sometimes this is a good thing. It certainly keeps things simple here, but if we want a professional result, let's send HTML with a plain-text fallback. Instead of importing `send_mail`, import `EmailMultiAlternatives`. The message itself will wind up being a bit more complex, so let's break things up:
+
+    email = form.cleaned_data['email']
+    subject, from_addr, to_addr_list = 'subject','from@example.com',[email]
+    plain_text_message = 'This is an *important* message.'
+    html_message = '<p>This is an <em>important</em> message.</p>'
+    message = EmailMultiAlternatives(subject,plain_text_message,from_addr,to_addr_list)
+    message.attach_alternative(html_message,'text/html')
+    message.send()
+
+Try the registration page yet again. If you're using an *actual* SMTP server, you *should* see the HTML version of the message. If you're using the console, you'll see both the text and HTML versions, and find out such messages are *actually* sent (quite interesting, in my opinion).
+
+Okay, we're sending emails, but nothing is happening with them&mdash;they provide no input to the website as to whether or not this account is the correct one. We're going to have to make a few other tweaks. First, we need a random authentication key. Add this to `views.py`:
+
+    import hashlib
+    import random
+    from django.utils import timezone
+    import datetime
+
+And after validating the form,
+
+    activationkey=hashlib.sha1(str(random.random()).encode('utf8')).hexdigest()[:5]
+    keyexpiration=timezone.now()+datetime.timedelta(days=2)
+
+Finally, add the activation key to the message:
+
+    plain_text_message = 'This is an *important* message.\n\nYour activation key is '+activationkey
+    html_message = '<p>This is an <em>important</em> message.</p><p>Your activation key is '+activationkey+'</p>'
+
+You can make the key itself as complicated as you want, but random is good, and if you expect to have a lot of visitors, a longer key might be better (please be reasonable, though). Where do we store this, though? The user model is a good place, so it stays attached to the appropriate individual.  Stick these in your user model:
+
+    activation_key = models.CharField(max_length=16,editable=False,blank=True)
+    key_expiration = models.DateTimeField(editable=False,null=True)
+
+And add this method to the user:
+
+    def set_activation(self,key,expiration):
+        self.activation_key=key
+        self.key_expiration=expiration
+
+In your `views.py` page, add
+
+    user.set_activation(activationkey,keyexpiration)
+    user.save()
+
+after `user=form.save()` to update the user with this additional info.
+
+Update the associated table. Try your registration page once more and see what happens. We're almost there! This doesn't actually *mean* anything yet, as it currently has no bearing on permissions or anything else. If you want to prevent the user from logging in until he's "activated", you can include `user.is_active = False` before `user.save()`, but note that inactive users cannot log in, so you'd have to change that as well.
 
 # Resetting a Password
