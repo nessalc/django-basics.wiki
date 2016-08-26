@@ -438,8 +438,16 @@ and this to `myuser/views.py`:
             form=UserActivationForm()
         return render(request,'myuser/activate.html',{'form':form})
 
-Copy my `activate.html` or make your own with what you've seen so far.
+Adjust this with `user.is_active=True` if you need to; add authentication and login here as well if that's your preference. Copy my `activate.html` or make your own with what you've seen so far.
 
-And give the whole thing a whirl! I'll leave streamlining this for your end user as an exercise for you.
+And give the whole thing a whirl! I'll leave streamlining this for your end user as an exercise for you. 
 
 # Resetting a Password
+
+Back to the login page. If you click on the "Forgot your password?" link, you'll wind up with an error page. Notice that it's actually for `/password_reset_done/` instead of `/password_reset/`. The problem is, we've buried our password reset page names in the `myuser` namespace. The simplest thing to do is stick the following lines back in the `/mysite/urls.py` file:
+
+    url(r'^account/password_reset_done/$', auth_views.password_reset_done, name='password_reset_done'),
+    url(r'^account/password_reset_confirm/(?P<uidb64>[0-9A-Za-z_\-]+)/(?P<token>[0-9A-Za-z]{1,13}-[0-9A-Za-z]{1,20})/$', auth_views.password_reset_confirm, name='password_reset_confirm'),
+    url(r'^account/password_reset_complete/$', auth_views.password_reset_complete, name='password_reset_complete'),
+
+It works, but it's not elegant. So let's fix that!
