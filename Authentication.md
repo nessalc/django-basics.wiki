@@ -306,14 +306,13 @@ Now, in `views.py`, add the following:
 
     from django.shortcuts import render
     from django.http import HttpResponseRedirect
-    from django.contrib.auth import login
     from .forms import UserCreationForm
     
     def register_user(request):
         if request.method=='POST':
             form=UserCreationForm(request.POST)
             if form.is_valid():
-                user=form.save()
+                form.save()
                 return HttpResponseRedirect('/account/login/')
         else:
             form=UserCreationForm()
@@ -331,6 +330,22 @@ Is all that's strictly necessary, but we're trying to make it look good, too. Ta
 
     <a href="{% url 'myuser:password_reset' %}">Forgot your password?</a>
 
-We'll cover that in the next section.
+I'll cover that in the next section. There are a couple of annoying things about this that we can fix. The first is, after creating a user, it's entirely possible that you want to log this user in immediately instead of dropping them back to the login page (you might wish to restrict permissions until a user is verified, of course, but that's another topic). We can do that!
+
+If you were paying attention to the code of the `save` method in `UserCreationForm`, it returns the `MyUser` object, which we need to log someone in. Change the `form.save()` line to `user=form.save()`, and add a line after that:
+
+    login(request,user)
+
+We still, of course, need to refer to the `login` method, which is in `django.contrib.auth`, so add
+
+    from django.contrib.auth import login
+
+to the top of the file. Now you can change your redirect to `'/polls/'` instead of the login page!
+
+There's one more detail to make the site professional and courteous: email confirmation. I get "inundated" with emails from large corporations who have neglected this and have customers whose email addresses are pointing to mine instead of the correct one. Joni, Jackie, John, Johann, and more, from Chicago, Texas, Arizona, Toronto, even South Africa. I'm certain mine is far from the worst, and I feel the pain of those with more common sobriquets like "John Smith" or "مُحَمَّد‎王" who are constantly unsubscribing from lists addressed to others, that they never subscribed to in the first place. "Oh, thank you for reminding me that my Mazda is due for service. Now if I *owned* a Mazda or if your shop wasn't 1700 miles away that might be useful..."
+
+So, confirm those email addresses! Here's how:
+
+
 
 # Resetting a Password
