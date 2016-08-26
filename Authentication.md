@@ -409,4 +409,37 @@ after `user=form.save()` to update the user with this additional info.
 
 Update the associated table. Try your registration page once more and see what happens. We're almost there! This doesn't actually *mean* anything yet, as it currently has no bearing on permissions or anything else. If you want to prevent the user from logging in until he's "activated", you can include `user.is_active = False` before `user.save()`, but note that inactive users cannot log in, so you'd have to change that as well.
 
+We need a new form for activation. This could be done entirely through a view, and a complicated URL with GET parameters, etc. (which is nice for the end user), but I'm making it simple for *me* for now. Add this to your `myuser/forms.py`:
+
+    class UserActivationForm(forms.Form):
+        email=forms.EmailField(label='Email')
+        key=forms.CharField(label='Activation Key',max_length=16)
+
+this to your `myuser/urls.py`:
+
+    url(r'^activate/$', views.activate_user, name='activate'),
+
+and this to `myuser/views.py`:
+
+    def activate_user(request):
+        if request.method=='POST':
+            form=UserActivationForm(request.POST)
+            if form.is_valid():
+                email=form.cleaned_data['email']
+                key=form.cleaned_data['key']
+                user=MyUser.objects.get(email=email)
+                if user.activation_key==key and timezone.now() <= user.key_expiration:
+                    user.kudos_points+=1
+                    user.activation_key=''
+                    user.key_expiration=None
+                    user.save()
+                    return HttpResponseRedirect('/polls/')
+        else:
+            form=UserActivationForm()
+        return render(request,'myuser/activate.html',{'form':form})
+
+Copy my `activate.html` or make your own with what you've seen so far.
+
+And give the whole thing a whirl! I'll leave streamlining this for your end user as an exercise for you.
+
 # Resetting a Password
