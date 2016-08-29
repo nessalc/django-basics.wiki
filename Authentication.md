@@ -451,3 +451,31 @@ Back to the login page. If you click on the "Forgot your password?" link, you'll
     url(r'^account/password_reset_complete/$', auth_views.password_reset_complete, name='password_reset_complete'),
 
 It works, but it's not elegant. So let's fix that!
+
+There are a couple of things we can do to mitigate our issue. First, `auth_views.password_reset_done` and the rest are being deprecated, so we can go ahead and replace that with these, and in the `myuser/urls.py` file:
+
+    url(r'^password_reset/$', auth_views.PasswordResetView.as_view(), name='password_reset'),
+    url(r'^password_reset_done/$', auth_views.PasswordResetDoneView.as_view(), name='password_reset_done'),
+    url(r'^password_reset_confirm/(?P<uidb64>[0-9A-Za-z_\-]+)/(?P<token>[0-9A-Za-z]{1,13}-[0-9A-Za-z]{1,20})/$', auth_views.PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
+    url(r'^password_reset_complete/$', auth_views.PasswordResetCompleteView.as_view(), name='password_reset_complete'),
+
+I could have fixed the error messages from the other one a different way, but we need to look forward. Django does a better job with this set than the previous of keeping its templates straight, and it "just works", but the templates a) don't fit our Bootstrap aesthetic, and b) there are still a couple of errors lurking around. Before, if we wanted to pass templates to the views, we would specify a `kwargs` dict before name such as:
+
+    {'template_name':'myuser/password_reset.html'}
+
+but we've upgraded to class-based views, so these are passed in slightly differently:
+
+    url(r'^password_reset/$', auth_views.PasswordResetView.as_view(template_name='myuser/password_reset.html',email_template_name='myuser/password_reset_email.html'), name='password_reset'),
+    url(r'^password_reset_done/$', auth_views.PasswordResetDoneView.as_view(template_name='myuser/password_reset_done.html'), name='password_reset_done'),
+    url(r'^password_reset_confirm/(?P<uidb64>[0-9A-Za-z_\-]+)/(?P<token>[0-9A-Za-z]{1,13}-[0-9A-Za-z]{1,20})/$', auth_views.PasswordResetConfirmView.as_view(template_name='myuser/password_reset_confirm.html'), name='password_reset_confirm'),
+    url(r'^password_reset_complete/$', auth_views.PasswordResetCompleteView.as_view(template_name='myuser/password_reset_complete.html'), name='password_reset_complete'),
+
+Now we can put our templates in place, all very similar to previous templates. If you're curious as to what the form input boxes are called for these built-in forms and don't care to examine the Django source code, create the simplest template of all and look at the HTML source for `{{ form }}`.
+
+But wait! The `reverse` method still thinks our templates are buried in the wrong location, and it doesn't go looking under apps by itself. We have to point this out. Add `success_url=reverse_lazy('myuser:password_reset_done')` to the `PasswordResetView.as_view()` arguments, and `success_url=reverse_lazy('myuser:password_reset_complete')` to the arguments for `PasswordResetConfirmView.as_view()`. You'll also have to add `from django.urls import reverse_lazy` to your `urls.py`.
+
+Ensure that your form `action` attributes are properly set, if they need to be set at all&mdash;leaving it out will mean the form will submit to the same url, which in Django is usually what we want.
+
+The only thing left from `django.contrib.auth` is the password changing forms. These are essentially derivative of what we just did, so I'll let you look at my code for the details.
+
+Also, something I realized that I had forgotten: `LOGIN_URL` needs to be specified in `mysite/settings.py` as `/account/login/`.
