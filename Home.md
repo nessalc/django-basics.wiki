@@ -23,8 +23,24 @@ This section will also cover creating a login page, email "create account" verif
 Django can natively deal with time zones, but sometimes it seems to do things in a funny way. I'll try to explain the quirks as I see them.
 
 ## Miscellaneous
-### Additional Packages
-- `pillow`
+### Additional Packages I probably will use by the time I'm done
+#### PyPI
+- `Pillow`
 - `argon2`
 - `bcrypt`
 - `django-gravatar2`
+- `django-markdownx`
+- `django-chosen`
+- `pytz`
+- `python-markdown-math`
+- `reportlib`
+- `Pygments`
+
+#### NPM
+- `chosen-js`
+- `autosize`
+
+#### Other
+- [`bootstrap`](https://getbootstrap.com)
+- [`jQuery`](https://jquery.com)
+- [`jQueryUI`](https://jqueryui.com)
